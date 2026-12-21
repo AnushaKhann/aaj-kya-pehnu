@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 
 const OCCASIONS = ["college", "office", "interview", "date", "party",
   "wedding", "festival", "travel", "home", "gym"];
 const ETHNIC = ["kurta", "kurti", "saree", "lehenga_set", "kurta_set",
-  "salwar_suit", "salwar", "churidar", "dhoti", "palazzo", "sherwani",
+  "salwar_suit", "salwar", "churidar", "dhoti", "sherwani",
   "nehru_jacket", "dupatta", "juttis", "kolhapuris"];
 const type = (i) => i.attributes.garment_type;
 const CHIPS = [
@@ -22,6 +22,10 @@ const CARDS = [...CHIPS.slice(1),
   ["Ethnic wear", (i) => ETHNIC.includes(type(i))],
   ["Winter wear", (i) => ["warm", "very_warm"].includes(i.attributes.warmth)],
 ];
+function saved() {
+  try { return JSON.parse(localStorage.getItem("akp-settings")) || {}; }
+  catch { return {}; }
+}
 const photo = (item) => "/api/images/" + item.image_path.split("/").pop();
 
 async function api(path, options) {
@@ -40,9 +44,13 @@ const json = (body) => ({
 });
 
 export default function App() {
+  const [settings, setSettings] = useState(() => ({
+    name: "", city: "Delhi", wardrobe: "womenswear", ...saved() }));
+  const [splash, setSplash] = useState(true);
+  const menu = useRef(null);
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({ occasion: "college",
-    wardrobe: "womenswear", city: "Delhi", mood: "" });
+    wardrobe: settings.wardrobe, city: settings.city, mood: "" });
   const [outfit, setOutfit] = useState(null);
   const [rating, setRating] = useState("");
   const [comment, setComment] = useState("");
@@ -55,6 +63,21 @@ export default function App() {
 
   const load = () => api("/items").then(setItems);
   useEffect(() => { load().catch((e) => setMessage(e.message)); }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSplash(false), 2200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  function saveSettings(event) {
+    event.preventDefault();
+    const next = Object.fromEntries(new FormData(event.target));
+    setSettings(next);
+    setForm({ ...form, city: next.city, wardrobe: next.wardrobe });
+    try { localStorage.setItem("akp-settings", JSON.stringify(next)); }
+    catch { setMessage("Your browser blocked saving."); return; }
+    setMessage("Settings saved.");
+  }
 
   async function run(label, task) {
     setBusy(label);
@@ -96,39 +119,73 @@ export default function App() {
     onChange: (e) => setForm({ ...form, [name]: e.target.value }),
   });
 
-  const go = (next) => { setView(next); setMessage(""); };
+  const go = (next) => { setView(next); setMessage(""); menu.current?.close(); };
   const query = search.trim().toLowerCase();
   const match = [...CHIPS, ...CARDS].find(([name]) => name === filter)[1];
   const shown = items.filter((i) => match(i)
     && i.attributes.name.toLowerCase().includes(query));
   const overview = filter === "All items" && !query;
   const open = (name) => { setFilter(name); setSearch(""); go("wardrobe"); };
-  const nav = (id, label) => (
-    <button className={view === id ? "nav active" : "nav"} onClick={() => go(id)}>
+  const link = (id, label) => (
+    <button aria-current={view === id ? "page" : undefined} onClick={() => go(id)}>
       {label}
     </button>
   );
 
   return (
-    <div className="app">
-      <aside>
-        <h1><img src="/logo.png" alt="Aaj Kya Pehnu" /></h1>
-        <button className="guru" aria-pressed={view === "guru"}
-          onClick={() => go("guru")}>Ask your Fashion Guru</button>
-        {nav("wardrobe", "Wardrobe")}
-        {nav("upload", "Upload items")}
-      </aside>
+    <>
+      {splash && (
+        <div className="splash" onClick={() => setSplash(false)}>
+          <img src="/logo.png" alt="Aaj Kya Pehnu" />
+        </div>
+      )}
+
+      <header className="topbar">
+        <button className="round" aria-label="Profile and settings"
+          onClick={() => go("settings")}>
+          {settings.name.trim().charAt(0).toUpperCase() || "☺"}
+        </button>
+        <div>
+          <button className="round add" aria-label="Upload items"
+            onClick={() => go("upload")}>+</button>
+          <button className="round burger" aria-label="Open menu"
+            onClick={() => menu.current.showModal()}>
+            <span /><span />
+          </button>
+        </div>
+      </header>
+
+      <dialog ref={menu} className="drawer" aria-label="Menu"
+        onClick={(e) => e.target === menu.current && menu.current.close()}>
+        <nav>
+          <button className="close" aria-label="Close menu"
+            onClick={() => menu.current.close()}>✕</button>
+          {link("wardrobe", "Wardrobe")}
+          {link("guru", "Ask your Fashion Guru")}
+          {link("upload", "Upload items")}
+          {link("settings", "Settings")}
+        </nav>
+      </dialog>
 
       <main>
-        <header>
-          <input type="search" aria-label="Search your wardrobe"
+        {view === "wardrobe" && (
+          <input className="search" type="search" aria-label="Search your wardrobe"
             placeholder="Search your wardrobe…" value={search}
-            onChange={(e) => { setSearch(e.target.value); go("wardrobe"); }} />
-          <button onClick={() => go("upload")}>+ Upload items</button>
-        </header>
+            onChange={(e) => setSearch(e.target.value)} />
+        )}
         <p role="status">{message}</p>
+        <div className="view" key={view + filter}>
 
         {view === "wardrobe" && (<>
+          {overview && (
+            <section className="hero">
+              <div>
+                <h2>{settings.name ? `Hi ${settings.name}, ` : ""}aaj kya pehnu?</h2>
+                <p>{items.length} pieces in your wardrobe</p>
+              </div>
+              <button onClick={() => go("guru")}>Style me</button>
+            </section>
+          )}
           <nav className="chips">
             {CHIPS.map(([name]) => (
               <button key={name} aria-pressed={filter === name}
@@ -136,19 +193,18 @@ export default function App() {
             ))}
           </nav>
           <div className="grid">
-            {overview ? CARDS.map(([name, test]) => {
+            {overview ? CARDS.filter(([, test]) => items.some(test)).map(([name, test], n) => {
               const group = items.filter(test);
               return (
-                <button className="card" key={name} onClick={() => open(name)}>
-                  {group.length
-                    ? <img src={photo(group[group.length - 1])} alt="" />
-                    : <div className="empty">Nothing yet</div>}
+                <button className="card" key={name} style={{ "--i": n }}
+                  onClick={() => open(name)}>
+                  <img src={photo(group[group.length - 1])} alt="" />
                   <strong>{name}</strong>
                   <small>{group.length} {group.length === 1 ? "item" : "items"}</small>
                 </button>
               );
-            }) : shown.map((item) => (
-              <figure className="card" key={item.id}>
+            }) : shown.map((item, n) => (
+              <figure className="card" key={item.id} style={{ "--i": n }}>
                 <img src={photo(item)} alt="" />
                 <figcaption>{item.attributes.name}</figcaption>
               </figure>
@@ -225,7 +281,25 @@ export default function App() {
       )}
 
         </>)}
+
+        {view === "settings" && (<>
+          <h2>Settings</h2>
+          <form className="controls" onSubmit={saveSettings}>
+            <label>Your name<input name="name" defaultValue={settings.name} /></label>
+            <label>Home city
+              <input name="city" defaultValue={settings.city} required />
+            </label>
+            <label>Wardrobe
+              <select name="wardrobe" defaultValue={settings.wardrobe}>
+                <option>womenswear</option>
+                <option>menswear</option>
+              </select>
+            </label>
+            <button>Save settings</button>
+          </form>
+        </>)}
+        </div>
       </main>
-    </div>
+    </>
   );
 }
