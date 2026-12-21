@@ -16,6 +16,7 @@ from app.stylist import recommend
 from app.taxonomy import Gender, Occasion
 from app.weather import get_weather
 from app.vision import classify
+from app.edit import router as edit_router
 
 app = FastAPI(title="Aaj Kya Pehnu")
 MAX_BYTES = 10 * 1024 * 1024
@@ -120,3 +121,5 @@ def home():
     return RedirectResponse("/docs")
 
 app.mount("/images", StaticFiles(directory="data/images"), name="images")
+
+app.include_router(edit_router)

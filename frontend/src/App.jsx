@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
+import ItemEditor from "./ItemEditor";
 
 const OCCASIONS = ["college", "office", "interview", "date", "party",
   "wedding", "festival", "travel", "home", "gym"];
@@ -57,6 +58,7 @@ export default function App() {
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
 
+  const [editing, setEditing] = useState(null);
   const [view, setView] = useState("wardrobe");
   const [filter, setFilter] = useState("All items");
   const [search, setSearch] = useState("");
@@ -167,6 +169,17 @@ export default function App() {
         </nav>
       </dialog>
 
+      {editing && (
+        <ItemEditor item={editing} image={photo(editing)} api={api}
+          onClose={() => setEditing(null)}
+          onDone={async (text) => {
+            await load();
+            setEditing(null);
+            setOutfit(null);
+            setMessage(text);
+          }} />
+      )}
+
       <main>
         {view === "wardrobe" && (
           <input className="search" type="search" aria-label="Search your wardrobe"
@@ -204,10 +217,11 @@ export default function App() {
                 </button>
               );
             }) : shown.map((item, n) => (
-              <figure className="card" key={item.id} style={{ "--i": n }}>
+              <button className="card" key={item.id} style={{ "--i": n }}
+                onClick={() => setEditing(item)}>
                 <img src={photo(item)} alt="" />
-                <figcaption>{item.attributes.name}</figcaption>
-              </figure>
+                <span className="caption">{item.attributes.name}</span>
+              </button>
             ))}
           </div>
           {!overview && shown.length === 0 && <p>No items found here.</p>}

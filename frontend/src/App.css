@@ -57,7 +57,7 @@ main { max-width: 1200px; margin: auto; padding: 18px 16px 56px; }
 .card:hover img { scale: 1.08; }
 .card::after { content: ""; position: absolute; inset: 45% 0 0;
   background: linear-gradient(transparent, rgb(20 22 16 / .82)); }
-.card strong, .card small, .card figcaption { position: absolute; z-index: 1;
+.card strong, .card small, .card .caption { position: absolute; z-index: 1;
   left: 18px; right: 18px; bottom: 16px; color: #fff; }
 .card strong { bottom: 36px; font: 400 1.5rem "Libre Caslon Display", serif; }
 
@@ -91,6 +91,22 @@ main { max-width: 1200px; margin: auto; padding: 18px 16px 56px; }
 @keyframes grow { from { transform: scale(.4); opacity: 0; } }
 @keyframes fade { 75% { opacity: 1; } to { opacity: 0; } }
 @keyframes slide { from { transform: translateX(105%); } }
+
+.editor { width: min(520px, 94vw); max-height: 92vh; border: 0; padding: 20px;
+  border-radius: 28px; background: var(--paper); color: var(--ink); }
+.editor[open] { animation: rise .4s var(--ease); }
+.editor::backdrop { background: rgb(20 22 16 / .5); backdrop-filter: blur(6px); }
+.editor form { display: grid; gap: 12px; }
+.editor form > img { height: 220px; margin: auto; border-radius: 20px; }
+.editor label { display: grid; gap: 4px; text-transform: capitalize; }
+.editor .check { display: flex; gap: 10px; align-items: center; text-transform: none; }
+.editor fieldset { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
+.editor legend { margin-bottom: 6px; text-transform: capitalize; }
+.editor fieldset button { padding: 6px 14px; box-shadow: 0 0 0 1px #2b302422; }
+.editor [aria-pressed="true"], .editor .primary { background: var(--olive); color: #fff; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions .danger { margin-left: auto; color: #a3261b; }
+.editor [role="alert"] { color: #a3261b; margin: 0; }
 
 @media (max-width: 700px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
