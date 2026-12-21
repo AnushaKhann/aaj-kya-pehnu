@@ -3,6 +3,25 @@ import "./App.css";
 
 const OCCASIONS = ["college", "office", "interview", "date", "party",
   "wedding", "festival", "travel", "home", "gym"];
+const ETHNIC = ["kurta", "kurti", "saree", "lehenga_set", "kurta_set",
+  "salwar_suit", "salwar", "churidar", "dhoti", "palazzo", "sherwani",
+  "nehru_jacket", "dupatta", "juttis", "kolhapuris"];
+const type = (i) => i.attributes.garment_type;
+const CHIPS = [
+  ["All items", () => true],
+  ["Tops", (i) => i.category === "top"],
+  ["Bottoms", (i) => i.category === "bottom"],
+  ["Dresses", (i) => i.category === "one_piece"],
+  ["Outerwear", (i) => i.category === "outerwear"],
+  ["Footwear", (i) => i.category === "footwear"],
+  ["Bags", (i) => type(i) === "bag"],
+  ["Accessories", (i) => i.category === "accessory" && type(i) !== "bag"],
+];
+const CARDS = [...CHIPS.slice(1),
+  ["Activewear", (i) => i.attributes.occasions.includes("gym")],
+  ["Ethnic wear", (i) => ETHNIC.includes(type(i))],
+  ["Winter wear", (i) => ["warm", "very_warm"].includes(i.attributes.warmth)],
+];
 const photo = (item) => "/api/images/" + item.image_path.split("/").pop();
 
 async function api(path, options) {
@@ -29,6 +48,10 @@ export default function App() {
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+
+  const [view, setView] = useState("wardrobe");
+  const [filter, setFilter] = useState("All items");
+  const [search, setSearch] = useState("");
 
   const load = () => api("/items").then(setItems);
   useEffect(() => { load().catch((e) => setMessage(e.message)); }, []);
@@ -73,10 +96,79 @@ export default function App() {
     onChange: (e) => setForm({ ...form, [name]: e.target.value }),
   });
 
-  return (
-    <main>
-      <h1>Aaj kya pehnu?</h1>
+  const go = (next) => { setView(next); setMessage(""); };
+  const query = search.trim().toLowerCase();
+  const match = [...CHIPS, ...CARDS].find(([name]) => name === filter)[1];
+  const shown = items.filter((i) => match(i)
+    && i.attributes.name.toLowerCase().includes(query));
+  const overview = filter === "All items" && !query;
+  const open = (name) => { setFilter(name); setSearch(""); go("wardrobe"); };
+  const nav = (id, label) => (
+    <button className={view === id ? "nav active" : "nav"} onClick={() => go(id)}>
+      {label}
+    </button>
+  );
 
+  return (
+    <div className="app">
+      <aside>
+        <h1><img src="/logo.png" alt="Aaj Kya Pehnu" /></h1>
+        <button className="guru" aria-pressed={view === "guru"}
+          onClick={() => go("guru")}>Ask your Fashion Guru</button>
+        {nav("wardrobe", "Wardrobe")}
+        {nav("upload", "Upload items")}
+      </aside>
+
+      <main>
+        <header>
+          <input type="search" aria-label="Search your wardrobe"
+            placeholder="Search your wardrobe…" value={search}
+            onChange={(e) => { setSearch(e.target.value); go("wardrobe"); }} />
+          <button onClick={() => go("upload")}>+ Upload items</button>
+        </header>
+        <p role="status">{message}</p>
+
+        {view === "wardrobe" && (<>
+          <nav className="chips">
+            {CHIPS.map(([name]) => (
+              <button key={name} aria-pressed={filter === name}
+                onClick={() => open(name)}>{name}</button>
+            ))}
+          </nav>
+          <div className="grid">
+            {overview ? CARDS.map(([name, test]) => {
+              const group = items.filter(test);
+              return (
+                <button className="card" key={name} onClick={() => open(name)}>
+                  {group.length
+                    ? <img src={photo(group[group.length - 1])} alt="" />
+                    : <div className="empty">Nothing yet</div>}
+                  <strong>{name}</strong>
+                  <small>{group.length} {group.length === 1 ? "item" : "items"}</small>
+                </button>
+              );
+            }) : shown.map((item) => (
+              <figure className="card" key={item.id}>
+                <img src={photo(item)} alt="" />
+                <figcaption>{item.attributes.name}</figcaption>
+              </figure>
+            ))}
+          </div>
+          {!overview && shown.length === 0 && <p>No items found here.</p>}
+        </>)}
+
+        {view === "upload" && (<>
+          <h2>Upload items</h2>
+          <label className="drop">
+            {busy === "upload" ? "Reading your photo…"
+              : "Choose a photo of one clothing item (JPG, PNG or WebP)"}
+            <input type="file" accept="image/jpeg,image/png,image/webp"
+              onChange={upload} disabled={!!busy} />
+          </label>
+        </>)}
+
+        {view === "guru" && (<>
+          <h2>Ask your Fashion Guru</h2>
       <div className="controls">
         <label>Occasion
           <select {...field("occasion")}>
@@ -95,8 +187,6 @@ export default function App() {
           {busy === "style" ? "Styling…" : "Style me"}
         </button>
       </div>
-
-      <p role="status">{message}</p>
 
       {outfit && (
         <section>
@@ -134,21 +224,8 @@ export default function App() {
         </section>
       )}
 
-      <h2>Your wardrobe</h2>
-      <label className="upload">
-        {busy === "upload" ? "Reading your photo…" : "Add a clothing photo"}
-        <input type="file" accept="image/jpeg,image/png,image/webp"
-          onChange={upload} disabled={!!busy} />
-      </label>
-      {items.length === 0 && <p>No clothes yet. Add your first photo.</p>}
-      <div className="grid">
-        {items.map((item) => (
-          <figure key={item.id}>
-            <img src={photo(item)} alt={item.attributes.name} />
-            <figcaption>{item.attributes.name}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </main>
+        </>)}
+      </main>
+    </div>
   );
 }

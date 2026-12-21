@@ -1,28 +1,76 @@
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Libre+Caslon+Display&display=swap");
 
-:root { --ink: #241a2e; --paper: #f3f1f7; --plum: #6b1f4f; --marigold: #e9a21b; }
+:root { --olive: #2b3024; --moss: #555e45; --sage: #e4e8d8; --paper: #f4f1ec;
+  --card: #fbf9f5; --line: #ddd8ce; --gold: #d9b56a; --ink: #24261f; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink);
-  font-family: "Bricolage Grotesque", sans-serif; line-height: 1.5; }
-main { max-width: 900px; margin: auto; padding: 24px 16px; }
-h1 { font-size: 3rem; color: var(--plum); margin: 0 0 24px; line-height: 1.1; }
-h2 { margin-top: 48px; }
-.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-label { display: grid; gap: 4px; }
-input, select, button { font: inherit; padding: 8px 12px;
-  border: 1px solid var(--ink); border-radius: 6px; }
-button { background: var(--plum); border-color: var(--plum); color: white; cursor: pointer; }
-button.quiet { background: transparent; color: var(--plum); }
+  font: 16px/1.5 Figtree, sans-serif; color-scheme: light; }
+h1, h2 { color: var(--ink); font-family: "Libre Caslon Display", serif; font-weight: 400; line-height: 1.1; }
+.app { display: grid; grid-template-columns: 240px 1fr; gap: 24px;
+  padding: 12px; min-height: 100vh; }
+aside { background: var(--olive); color: var(--card); border-radius: 20px;
+  padding: 24px 16px; display: flex; flex-direction: column; gap: 12px; }
+h1 { margin: 0 0 16px; padding: 8px 4px; }
+h1 img { display: block; width: 100%; height: auto; }
+h2 { font-size: 2rem; }
+input, select, button { font: inherit; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+button { cursor: pointer; }
 button:disabled { opacity: .5; }
-:focus-visible { outline: 3px solid var(--marigold); }
-/* the outfit hangs from a clothes rail */
-.rail { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;
-  border-top: 8px solid var(--marigold); padding-top: 28px; }
-.rail figure { position: relative; width: 220px; }
-.rail figure::before { content: ""; position: absolute; top: -28px; left: 50%;
-  height: 28px; border-left: 3px solid var(--ink); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 16px; margin-top: 16px; }
-figure { margin: 0; }
-img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: white; }
-.upload { max-width: 320px; }
+:focus-visible { outline: 3px solid var(--gold); }
+.nav { background: transparent; border: 0; color: var(--card); text-align: left; padding: 16px; }
+.nav.active { background: var(--moss); }
+.guru { text-align: left; padding: 18px 16px; font-weight: 600; }
+.guru[aria-pressed="true"] { background: var(--sage); }
+main { min-width: 0; padding: 12px 12px 32px 0; }
+header { display: flex; gap: 16px; justify-content: space-between; flex-wrap: wrap;
+  padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+header input { flex: 1; max-width: 520px; }
+header button, .controls button, .drop { background: var(--moss); color: white; }
+.controls button.quiet { background: transparent; color: var(--moss); }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.chips button[aria-pressed="true"] { background: var(--sage); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.card { margin: 0; display: flex; flex-direction: column; text-align: left;
+  padding: 6px 6px 12px; border-radius: 14px; }
+.card img, .empty { width: 100%; aspect-ratio: 1; object-fit: contain;
+  background: var(--paper); border-radius: 10px; margin-bottom: 8px; }
+.empty { display: grid; place-items: center; color: #6d6a62; }
+.card strong, .card small, .card figcaption { padding: 0 10px; }
+.drop { display: grid; gap: 16px; justify-items: center; padding: 48px 24px; border-radius: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.controls label { display: grid; gap: 4px; }
+.rail { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 24px; }
+.rail figure { width: 220px; margin: 0; }
+.rail img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: var(--card); }
+/* override the Vite starter's narrow, centred #root */
+#root { width: 100%; max-width: none; min-height: 100vh; margin: 0; padding: 0;
+  border: 0; display: block; text-align: left; }
+
+@media (max-width: 800px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr;
+    gap: 8px; padding: 8px; }
+  aside { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    padding: 10px; border-radius: 16px; }
+  h1 { grid-column: 1 / -1; margin: 0; padding: 8px; }
+  h1 img { width: min(220px, 100%); margin: auto; }
+  .nav, .guru { padding: 8px 4px; text-align: center; font-size: .85rem; }
+  main { padding: 4px; }
+  header { gap: 8px; }
+  header input { flex-basis: 100%; max-width: none; }
+  header button { display: none; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin-top: 4px; padding-bottom: 6px; }
+  .chips button { flex: none; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .controls { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .controls input, .controls select { width: 100%; min-width: 0; }
+  .rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rail figure { width: auto; }
+  .drop { padding: 32px 12px; }
+  .drop input { font-size: .9rem; padding: 8px; }
+}
+
+/* nothing may be wider than the screen */
+.drop { grid-template-columns: minmax(0, 1fr); text-align: center; }
+.drop input { width: 100%; min-width: 0; }
+img, input, select { max-width: 100%; }
