@@ -1,0 +1,13 @@
+.venv/
+.env
+data/
+__pycache__/
+.github/modernize/
+.venv/
+.env
+data/
+__pycache__/
+node_modules/
+dist/
+.DS_Store
+.github/modernize/

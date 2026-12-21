@@ -1,0 +1,28 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap");
+
+:root { --ink: #241a2e; --paper: #f3f1f7; --plum: #6b1f4f; --marigold: #e9a21b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink);
+  font-family: "Bricolage Grotesque", sans-serif; line-height: 1.5; }
+main { max-width: 900px; margin: auto; padding: 24px 16px; }
+h1 { font-size: 3rem; color: var(--plum); margin: 0 0 24px; line-height: 1.1; }
+h2 { margin-top: 48px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+label { display: grid; gap: 4px; }
+input, select, button { font: inherit; padding: 8px 12px;
+  border: 1px solid var(--ink); border-radius: 6px; }
+button { background: var(--plum); border-color: var(--plum); color: white; cursor: pointer; }
+button.quiet { background: transparent; color: var(--plum); }
+button:disabled { opacity: .5; }
+:focus-visible { outline: 3px solid var(--marigold); }
+/* the outfit hangs from a clothes rail */
+.rail { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;
+  border-top: 8px solid var(--marigold); padding-top: 28px; }
+.rail figure { position: relative; width: 220px; }
+.rail figure::before { content: ""; position: absolute; top: -28px; left: 50%;
+  height: 28px; border-left: 3px solid var(--ink); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px; margin-top: 16px; }
+figure { margin: 0; }
+img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: white; }
+.upload { max-width: 320px; }
