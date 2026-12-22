@@ -108,6 +108,14 @@ main { max-width: 1200px; margin: auto; padding: 18px 16px 56px; }
 .actions .danger { margin-left: auto; color: #a3261b; }
 .editor [role="alert"] { color: #a3261b; margin: 0; }
 
+.login { min-height: 100vh; display: grid; place-content: center; gap: 20px;
+  padding: 20px; background: var(--olive); }
+.login > img { width: min(360px, 80vw); margin: auto; }
+.login form { display: grid; gap: 12px; width: min(380px, 90vw); padding: 24px;
+  border-radius: 28px; background: var(--paper); animation: rise .5s var(--ease); }
+.login .primary { background: var(--olive); color: #fff; }
+.login [role="alert"] { margin: 0; color: #a3261b; text-align: center; }
+
 @media (max-width: 700px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .hero { padding: 22px; }

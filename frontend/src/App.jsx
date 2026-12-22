@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import ItemEditor from "./ItemEditor";
+import Login from "./Login";
 
 const OCCASIONS = ["college", "office", "interview", "date", "party",
   "wedding", "festival", "travel", "home", "gym"];
@@ -23,14 +24,17 @@ const CARDS = [...CHIPS.slice(1),
   ["Ethnic wear", (i) => ETHNIC.includes(type(i))],
   ["Winter wear", (i) => ["warm", "very_warm"].includes(i.attributes.warmth)],
 ];
-function saved() {
-  try { return JSON.parse(localStorage.getItem("akp-settings")) || {}; }
+function saved(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || {}; }
   catch { return {}; }
 }
 const photo = (item) => "/api/images/" + item.image_path.split("/").pop();
 
 async function api(path, options) {
   const res = await fetch("/api" + path, options);
+  if (res.status === 401 && !path.startsWith("/auth")) {
+    window.dispatchEvent(new Event("signed-out"));
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(typeof data.detail === "string" ? data.detail
@@ -44,9 +48,11 @@ const json = (body) => ({
   body: JSON.stringify(body),
 });
 
-export default function App() {
+function Wardrobe({ user, onLogout }) {
+  const storeKey = "akp-settings-" + user.id;
   const [settings, setSettings] = useState(() => ({
-    name: "", city: "Delhi", wardrobe: "womenswear", ...saved() }));
+    name: user.name, city: "Delhi", wardrobe: "womenswear",
+    ...saved(storeKey) }));
   const [splash, setSplash] = useState(true);
   const menu = useRef(null);
   const [items, setItems] = useState([]);
@@ -76,7 +82,7 @@ export default function App() {
     const next = Object.fromEntries(new FormData(event.target));
     setSettings(next);
     setForm({ ...form, city: next.city, wardrobe: next.wardrobe });
-    try { localStorage.setItem("akp-settings", JSON.stringify(next)); }
+    try { localStorage.setItem(storeKey, JSON.stringify(next)); }
     catch { setMessage("Your browser blocked saving."); return; }
     setMessage("Settings saved.");
   }
@@ -311,9 +317,28 @@ export default function App() {
             </label>
             <button>Save settings</button>
           </form>
+          <p><button onClick={onLogout}>Log out</button></p>
         </>)}
         </div>
       </main>
     </>
   );
+}
+
+export default function App() {
+  const [user, setUser] = useState(undefined); // undefined = still checking
+
+  useEffect(() => {
+    const out = () => setUser(null);
+    window.addEventListener("signed-out", out);
+    api("/auth/me").then(setUser).catch(out);
+    return () => window.removeEventListener("signed-out", out);
+  }, []);
+
+  const logout = () =>
+    api("/auth/logout", { method: "POST" }).then(() => setUser(null));
+
+  if (user === undefined) return null;
+  if (!user) return <Login api={api} onLogin={setUser} />;
+  return <Wardrobe user={user} onLogout={logout} />;
 }

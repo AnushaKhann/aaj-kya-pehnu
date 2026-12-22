@@ -1,10 +1,11 @@
 """Delete items and list the allowed values for the edit form."""
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import taxonomy as t
+from app.auth import current_user
 from app.database import Item, engine
 
 router = APIRouter()
@@ -20,7 +21,7 @@ def options():
 
 
 @router.delete("/items/{item_id}")
-def delete_item(item_id: int, user_id: int = 1):
+def delete_item(item_id: int, user_id: int = Depends(current_user)):
     with Session(engine) as s:
         row = s.get(Item, item_id)
         if row is None or row.user_id != user_id:

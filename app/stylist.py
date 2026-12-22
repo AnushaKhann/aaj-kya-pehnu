@@ -34,8 +34,9 @@ def narrow(items: list, keep) -> list:
     return result
 
 
-def candidates(occasion: str, weather: dict, wardrobe: str) -> list:
-    items = [i for i in list_items()
+def candidates(occasion: str, weather: dict, wardrobe: str,
+               user: int) -> list:
+    items = [i for i in list_items(user)
              if i.attributes["gender"] in (wardrobe, "unisex")]
     temp = weather["feels_like_c"]
     banned = ({"warm", "very_warm"} if temp >= 28
@@ -46,7 +47,7 @@ def candidates(occasion: str, weather: dict, wardrobe: str) -> list:
         items = narrow(items, lambda i: i.attributes["rain_friendly"])
 
     since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=2)
-    worn = {item_id for h in recent_history() if h.accepted
+    worn = {item_id for h in recent_history(user) if h.accepted
             and h.created_at >= since for item_id in h.item_ids}
     return narrow(items, lambda i: i.category == "footwear" or i.id not in worn)
 
@@ -60,8 +61,9 @@ def is_valid(ids: list[int], by_id: dict) -> bool:
             and n["outerwear"] <= 1 and n["accessory"] <= 1)
 
 
-def recommend(occasion: str, weather: dict, wardrobe: str, mood: str) -> dict:
-    by_id = {i.id: i for i in candidates(occasion, weather, wardrobe)}
+def recommend(occasion: str, weather: dict, wardrobe: str, mood: str,
+              user: int) -> dict:
+    by_id = {i.id: i for i in candidates(occasion, weather, wardrobe, user)}
     have = {i.category for i in by_id.values()}
     if "footwear" not in have or not ({"top", "bottom"} <= have
                                       or "one_piece" in have):
@@ -74,7 +76,7 @@ def recommend(occasion: str, weather: dict, wardrobe: str, mood: str) -> dict:
         "past_feedback": [
             {"item_ids": h.item_ids, "accepted": h.accepted,
              "rating": h.rating, "comment": h.comment}
-            for h in recent_history() if h.accepted is not None],
+            for h in recent_history(user) if h.accepted is not None],
     })
     client = genai.Client(api_key=settings.gemini_api_key)
     request = dict(contents=context, config=types.GenerateContentConfig(
