@@ -8,7 +8,7 @@ import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from google.genai import errors
-from PIL import UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -43,26 +43,21 @@ def check_daily_limit(model, user: int) -> None:
         raise HTTPException(429, "Daily limit reached. Try again tomorrow")
 
 
-ALLOWED = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
-
-
 # Plain "def" lets FastAPI run the slow LLM call in a worker thread.
 @app.post("/items", status_code=201)
 def add_item(image: UploadFile = File(...), notes: str = Form("", max_length=300),
              user: int = Depends(current_user)):
     check_daily_limit(Item, user)
-    suffix = ALLOWED.get(image.content_type)
-    if suffix is None:
-        raise HTTPException(415, "Upload a JPG, PNG or WebP image")
     data = image.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Image must be under 10 MB")
 
     try:
         image = prepare_image(io.BytesIO(data))
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
+        raise HTTPException(400, "Upload a JPG, PNG, WebP or HEIC photo")
+    try:
         result = classify_bytes(image, notes)
-    except UnidentifiedImageError:
-        raise HTTPException(400, "That file is not a readable image")
     except (errors.APIError, httpx.TransportError):
         raise HTTPException(503, "Classifier unavailable, try again shortly")
     except ValidationError:

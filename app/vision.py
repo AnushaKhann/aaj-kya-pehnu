@@ -7,16 +7,25 @@ import httpx
 
 from google import genai
 from google.genai import errors, types
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pillow_heif import register_heif_opener
 
 from app.config import settings
 from app.taxonomy import SYSTEM_PROMPT, ClassificationResult
 
 
+register_heif_opener()  # lets Pillow read iPhone HEIC photos
+Image.MAX_IMAGE_PIXELS = 60_000_000  # refuse "decompression bomb" images
+ALLOWED_FORMATS = {"JPEG", "MPO", "PNG", "WEBP", "HEIF"}
+
+
 def prepare_image(source) -> bytes:
     """Fix rotation, shrink and convert to JPEG. Re-encoding also strips
     EXIF data such as the GPS location of the photo."""
-    img = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
+    opened = Image.open(source)
+    if opened.format not in ALLOWED_FORMATS:  # judged by content, not file name
+        raise UnidentifiedImageError("unsupported image type")
+    img = ImageOps.exif_transpose(opened).convert("RGB")
     img.thumbnail((1280, 1280))
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=85)

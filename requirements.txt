@@ -9,3 +9,4 @@ httpx
 google-genai
 boto3
 psycopg[binary]
+pillow-heif

@@ -237,8 +237,8 @@ function Wardrobe({ user, onLogout }) {
           <h2>Upload items</h2>
           <label className="drop">
             {busy === "upload" ? "Reading your photo…"
-              : "Choose a photo of one clothing item (JPG, PNG or WebP)"}
-            <input type="file" accept="image/jpeg,image/png,image/webp"
+              : "Choose a photo of one clothing item (JPG, PNG, WebP or iPhone HEIC)"}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
               onChange={upload} disabled={!!busy} />
           </label>
         </>)}
