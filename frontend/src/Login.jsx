@@ -24,6 +24,8 @@ export default function Login({ api, onLogin }) {
       <img src="/logo.png" alt="Aaj Kya Pehnu" />
       <form onSubmit={submit}>
         {creating && <input name="name" aria-label="Name" placeholder="Name" required />}
+        {creating && <input name="invite" aria-label="Invite code"
+          placeholder="Invite code (if you were given one)" />}
         <input name="email" type="email" aria-label="Email" placeholder="Email" required />
         <input name="password" type="password" aria-label="Password"
           placeholder="Password (8+ characters)" minLength={8} required />

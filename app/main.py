@@ -1,5 +1,7 @@
 """FastAPI app. Run: uvicorn app.main:app --reload"""
 import io
+import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -8,22 +10,39 @@ from fastapi.responses import FileResponse, RedirectResponse
 from google.genai import errors
 from PIL import UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.auth import router as auth_router
 from app.edit import router as edit_router
-from app.database import (add_feedback, fix_item, list_items, save_item,
-                          save_outfit)
+from app.database import (Item, WearHistory, add_feedback, engine, fix_item,
+                          list_items, save_item, save_outfit)
 from app.stylist import recommend
 from app.taxonomy import Gender, Occasion
 from app.weather import get_weather
 from app.storage import store
 from app.vision import classify_bytes, prepare_image
 
-app = FastAPI(title="Aaj Kya Pehnu")
+PRODUCTION = os.getenv("PRODUCTION") == "1"
+app = FastAPI(title="Aaj Kya Pehnu", redoc_url=None,
+              docs_url=None if PRODUCTION else "/docs",
+              openapi_url=None if PRODUCTION else "/openapi.json")
 app.include_router(auth_router)
 app.include_router(edit_router)
 MAX_BYTES = 10 * 1024 * 1024
+DAILY_LIMIT = 40  # AI-backed actions per user per day; protects the free quota
+
+
+def check_daily_limit(model, user: int) -> None:
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=1)
+    with Session(engine) as s:
+        used = s.scalar(select(func.count()).select_from(model).where(
+            model.user_id == user, model.created_at >= since))
+    if used >= DAILY_LIMIT:
+        raise HTTPException(429, "Daily limit reached. Try again tomorrow")
+
+
 ALLOWED = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 
@@ -31,6 +50,7 @@ ALLOWED = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 @app.post("/items", status_code=201)
 def add_item(image: UploadFile = File(...), notes: str = Form("", max_length=300),
              user: int = Depends(current_user)):
+    check_daily_limit(Item, user)
     suffix = ALLOWED.get(image.content_type)
     if suffix is None:
         raise HTTPException(415, "Upload a JPG, PNG or WebP image")
@@ -89,6 +109,7 @@ class Feedback(BaseModel):
 
 @app.post("/recommend")
 def get_outfit(req: OutfitRequest, user: int = Depends(current_user)):
+    check_daily_limit(WearHistory, user)
     if req.feels_like_c is not None:
         weather = {"feels_like_c": req.feels_like_c, "raining": req.raining}
     else:

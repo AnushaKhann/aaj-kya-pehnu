@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     s3_bucket: str = ""
     s3_access_key_id: str = ""
     s3_secret_access_key: str = ""
+    invite_code: str = ""  # if set, sign-up needs this code
     gemini_fallback_model: str = "gemini-3.5-flash-lite"
 
 

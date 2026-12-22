@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from app.config import settings
 from app.database import Base, engine
 
 DAYS = 30
@@ -84,10 +85,14 @@ class Login(BaseModel):
 
 class Register(Login):
     name: str = Field(min_length=1, max_length=60)
+    invite: str = Field("", max_length=100)
 
 
 @router.post("/register", status_code=201)
 def register(body: Register, response: Response):
+    if settings.invite_code and not hmac.compare_digest(
+            body.invite.encode(), settings.invite_code.encode()):
+        raise HTTPException(403, "A valid invite code is needed to sign up")
     user = User(email=body.email.strip().lower(), name=body.name.strip(),
                 password=hash_password(body.password))
     with Session(engine, expire_on_commit=False) as s:
