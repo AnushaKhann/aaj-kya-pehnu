@@ -1,5 +1,5 @@
 """FastAPI app. Run: uvicorn app.main:app --reload"""
-import tempfile
+import io
 from pathlib import Path
 
 import httpx
@@ -17,7 +17,8 @@ from app.database import (add_feedback, fix_item, list_items, save_item,
 from app.stylist import recommend
 from app.taxonomy import Gender, Occasion
 from app.weather import get_weather
-from app.vision import classify
+from app.storage import store
+from app.vision import classify_bytes, prepare_image
 
 app = FastAPI(title="Aaj Kya Pehnu")
 app.include_router(auth_router)
@@ -37,20 +38,18 @@ def add_item(image: UploadFile = File(...), notes: str = Form("", max_length=300
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Image must be under 10 MB")
 
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / f"upload{suffix}"
-        path.write_bytes(data)
-        try:
-            result = classify(str(path), notes)
-        except UnidentifiedImageError:
-            raise HTTPException(400, "That file is not a readable image")
-        except errors.APIError:
-            raise HTTPException(503, "Classifier unavailable, try again shortly")
-        except ValidationError:
-            raise HTTPException(502, "Classifier returned an invalid answer")
-        if result.item is None:
-            raise HTTPException(422, f"Not saved: {result.status.value}")
-        item_id = save_item(result.item, str(path), user)
+    try:
+        image = prepare_image(io.BytesIO(data))
+        result = classify_bytes(image, notes)
+    except UnidentifiedImageError:
+        raise HTTPException(400, "That file is not a readable image")
+    except (errors.APIError, httpx.TransportError):
+        raise HTTPException(503, "Classifier unavailable, try again shortly")
+    except ValidationError:
+        raise HTTPException(502, "Classifier returned an invalid answer")
+    if result.item is None:
+        raise HTTPException(422, f"Not saved: {result.status.value}")
+    item_id = save_item(result.item, image, user)
 
     return {"id": item_id, "category": result.item.category,
             "attributes": result.item.model_dump(mode="json")}
@@ -106,7 +105,7 @@ def get_outfit(req: OutfitRequest, user: int = Depends(current_user)):
         raise HTTPException(502, "Stylist returned an invalid answer")
     except ValueError as e:
         raise HTTPException(422, str(e))
-    except (errors.APIError, RuntimeError):
+    except (errors.APIError, httpx.TransportError, RuntimeError):
         raise HTTPException(503, "Stylist unavailable, try again shortly")
     outfit_id = save_outfit(outfit["item_ids"], req.occasion.value, weather,
                             user)
@@ -131,7 +130,7 @@ def home():
 # only the owner can see a photo
 @app.get("/images/{name}")
 def get_image(name: str, user: int = Depends(current_user)):
-    path = str(Path("data/images") / name)
-    if not any(r.image_path == path for r in list_items(user)):
-        raise HTTPException(404, "Image not found")
-    return FileResponse(path)
+    for row in list_items(user):
+        if row.image_path.split("/")[-1] == name:
+            return store.serve(row.image_path)
+    raise HTTPException(404, "Image not found")

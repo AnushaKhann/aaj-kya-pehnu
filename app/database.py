@@ -4,7 +4,6 @@ python -m app.database add <image> ["notes"]
 python -m app.database list
 python -m app.database fix <item_id> field=value ...
 """
-import shutil
 import sys
 import uuid
 from datetime import datetime, timezone
@@ -13,11 +12,17 @@ from pathlib import Path
 from sqlalchemy import JSON, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
+from app.config import settings
+from app.storage import store
 from app.taxonomy import ClothingItem
 
-Path("data/images").mkdir(parents=True, exist_ok=True)
-engine = create_engine("sqlite:///data/wardrobe.db")
-
+url = settings.database_url
+for old in ("postgres://", "postgresql://"):  # hosts give these; we use psycopg 3
+    if url.startswith(old):
+        url = "postgresql+psycopg://" + url[len(old):]
+if url.startswith("sqlite"):
+    Path("data").mkdir(exist_ok=True)
+engine = create_engine(url, pool_pre_ping=True)
 
 class Base(DeclarativeBase):
     pass
@@ -53,10 +58,11 @@ class WearHistory(Base):
 Base.metadata.create_all(engine)
 
 
-def save_item(item: ClothingItem, image: str, user_id: int = 1) -> int:
-    stored = Path("data/images") / f"{uuid.uuid4().hex}{Path(image).suffix.lower()}"
-    shutil.copy(image, stored)
-    row = Item(user_id=user_id, image_path=str(stored), category=item.category,
+def save_item(item: ClothingItem, image: bytes, user_id: int = 1) -> int:
+    """image is the processed JPEG; it is stored under the user's own folder."""
+    key = f"users/{user_id}/{uuid.uuid4().hex}.jpg"
+    store.put(key, image)
+    row = Item(user_id=user_id, image_path=key, category=item.category,
                attributes=item.model_dump(mode="json"))
     with Session(engine) as s:
         s.add(row)
@@ -112,11 +118,12 @@ def add_feedback(outfit_id: int, accepted: bool, rating: int | None,
 if __name__ == "__main__":
     command, *args = sys.argv[1:] or ["list"]
     if command == "add":
-        from app.vision import classify
-        result = classify(args[0], " ".join(args[1:]))
+        from app.vision import classify_bytes, prepare_image
+        image = prepare_image(args[0])
+        result = classify_bytes(image, " ".join(args[1:]))
         if result.item is None:
             sys.exit(f"Not saved: {result.status.value}")
-        print("Saved item", save_item(result.item, args[0]))
+        print("Saved item", save_item(result.item, image))
     elif command == "fix":
         print(fix_item(int(args[0]), dict(a.split("=", 1) for a in args[1:])))
     else:

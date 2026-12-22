@@ -8,6 +8,13 @@ class Settings(BaseSettings):
     llm_provider: str = "gemini"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
+    database_url: str = "sqlite:///data/wardrobe.db"
+    storage_backend: str = "local"  # "local" or "s3"
+    s3_endpoint: str = ""
+    s3_region: str = "auto"
+    s3_bucket: str = ""
+    s3_access_key_id: str = ""
+    s3_secret_access_key: str = ""
     gemini_fallback_model: str = "gemini-3.5-flash-lite"
 
 

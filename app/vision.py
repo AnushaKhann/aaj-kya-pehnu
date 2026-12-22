@@ -3,6 +3,8 @@ import io
 import sys
 import time
 
+import httpx
+
 from google import genai
 from google.genai import errors, types
 from PIL import Image, ImageOps
@@ -11,10 +13,11 @@ from app.config import settings
 from app.taxonomy import SYSTEM_PROMPT, ClassificationResult
 
 
-def prepare_image(path: str) -> bytes:
-    """Fix rotation, shrink and convert to JPEG."""
-    img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
-    img.thumbnail((1024, 1024))
+def prepare_image(source) -> bytes:
+    """Fix rotation, shrink and convert to JPEG. Re-encoding also strips
+    EXIF data such as the GPS location of the photo."""
+    img = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
+    img.thumbnail((1280, 1280))
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=85)
     return buf.getvalue()
@@ -27,11 +30,12 @@ def generate_with_retry(client: genai.Client, request: dict):
         for attempt in range(3):
             try:
                 return client.models.generate_content(model=model, **request)
-            except errors.APIError as e:
-                if e.code not in (429, 500, 503, 504):
+            except (errors.APIError, httpx.TransportError) as e:
+                code = getattr(e, "code", 503)  # timeouts count as "busy"
+                if code not in (429, 500, 503, 504):
                     raise  # bad key, bad request: retrying won't help
                 last_error = e
-                print(f"{model} unavailable ({e.code}), attempt {attempt + 1}",
+                print(f"{model} unavailable ({code}), attempt {attempt + 1}",
                       file=sys.stderr)
                 if attempt < 2:
                     time.sleep(2 ** (attempt + 1))
@@ -39,7 +43,8 @@ def generate_with_retry(client: genai.Client, request: dict):
 
 
 def classify_with_gemini(image: bytes, notes: str) -> ClassificationResult:
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = genai.Client(api_key=settings.gemini_api_key,
+                          http_options=types.HttpOptions(timeout=45_000))
     request = dict(
         contents=[
             types.Part.from_bytes(data=image, mime_type="image/jpeg"),
@@ -58,9 +63,12 @@ def classify_with_gemini(image: bytes, notes: str) -> ClassificationResult:
 PROVIDERS = {"gemini": classify_with_gemini}
 
 
+def classify_bytes(image: bytes, notes: str = "") -> ClassificationResult:
+    return PROVIDERS[settings.llm_provider](image, notes)
+
+
 def classify(path: str, notes: str = "") -> ClassificationResult:
-    provider = PROVIDERS[settings.llm_provider]
-    return provider(prepare_image(path), notes)
+    return classify_bytes(prepare_image(path), notes)
 
 
 if __name__ == "__main__":
