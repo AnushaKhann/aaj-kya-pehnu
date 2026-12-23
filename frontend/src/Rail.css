@@ -1,0 +1,49 @@
+.hangers header { display: flex; justify-content: space-between; align-items: center; }
+.hangers details { position: relative; }
+.hangers summary { list-style: none; cursor: pointer; font-size: 1.6rem; width: 44px;
+  height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--card); }
+.hangers summary::-webkit-details-marker { display: none; }
+.hangers details div { position: absolute; right: 0; z-index: 3; display: grid; width: 240px;
+  padding: 8px; background: var(--card); border-radius: 18px; box-shadow: 0 16px 36px -16px #2b302488; }
+.hangers details button { text-align: left; box-shadow: none; }
+.picker { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.track { overflow-x: auto; padding: 14px 0; }
+.track ul { position: relative; display: flex; width: max-content; min-width: 100%;
+  margin: 0; padding: 0 30px; list-style: none; justify-content: center; }
+.track ul::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 5px;
+  border-radius: 9px; background: linear-gradient(#d8d5cc, #8d8a80); }
+.track li { width: 70px; height: 390px; transition: width .45s var(--ease); }
+.track li button { position: relative; width: 100%; height: 100%; padding: 0; border: 0;
+  border-radius: 0; background: none; box-shadow: none; transform: none; }
+.garment { position: absolute; z-index: 1; left: 50%; top: 0; width: 220px; margin-left: -110px;
+  transform-origin: top center; transform: perspective(900px) rotateY(68deg);
+  transition: transform .5s var(--ease); pointer-events: none; }
+.garment svg { display: block; width: 110px; margin: auto; fill: none; stroke: #6f5b3e;
+  stroke-width: 2.5; }
+.garment img { display: block; width: 100%; height: 290px; margin-top: -8px;
+  object-fit: contain; object-position: top; filter: drop-shadow(0 12px 10px #2b302433); }
+.track li.open { width: 480px; }
+.track li.open .garment { transform: scale(1.08); }
+.track [aria-pressed="true"] img { outline: 3px solid var(--gold); border-radius: 12px; }
+.note { position: absolute; width: 112px; display: grid; font-size: .85rem; line-height: 1.3;
+  text-transform: capitalize; animation: rise .5s .2s var(--ease) both; }
+.note.left { left: 4px; text-align: right; }
+.note.right { right: 4px; text-align: left; }
+.note.top { top: 70px; }
+.note.bottom { top: 230px; }
+.note svg { width: 70px; height: 35px; justify-self: end; fill: none; stroke: var(--moss);
+  stroke-width: 1.6; stroke-dasharray: 5 4; }
+.note.right svg { justify-self: start; transform: scaleX(-1); }
+.note .head { stroke-dasharray: none; }
+.arrows { display: flex; justify-content: center; gap: 10px; }
+.arrows button { width: 46px; padding: 6px 0; font-size: 1.4rem; }
+.caption-line { display: grid; justify-items: center; text-align: center;
+  font: 400 1.4rem "Libre Caslon Display", serif; }
+.small-only { display: none; }
+.card img[src$=".cut.webp"] { object-fit: contain; padding: 14px 14px 60px; }
+
+@media (max-width: 700px) {
+  .track li.open { width: 230px; }
+  .note { display: none; }
+  .small-only { display: block; font: 400 .9rem Figtree, sans-serif; text-transform: capitalize; }
+}

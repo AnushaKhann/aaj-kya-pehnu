@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import ItemEditor from "./ItemEditor";
 import Login from "./Login";
+import Rail from "./Rail";
 
 const OCCASIONS = ["college", "office", "interview", "date", "party",
   "wedding", "festival", "travel", "home", "gym"];
@@ -211,6 +212,11 @@ function Wardrobe({ user, onLogout }) {
                 onClick={() => open(name)}>{name}</button>
             ))}
           </nav>
+          {filter === "Tops" && !query ? (
+            <Rail items={shown} title={filter} photo={photo} api={api}
+              onEdit={setEditing} onAdd={() => go("upload")}
+              onDeleted={async (text) => { await load(); setMessage(text); }} />
+          ) : (
           <div className="grid">
             {overview ? CARDS.filter(([, test]) => items.some(test)).map(([name, test], n) => {
               const group = items.filter(test);
@@ -230,6 +236,7 @@ function Wardrobe({ user, onLogout }) {
               </button>
             ))}
           </div>
+          )}
           {!overview && shown.length === 0 && <p>No items found here.</p>}
         </>)}
 

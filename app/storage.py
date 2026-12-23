@@ -11,6 +11,10 @@ from fastapi.responses import FileResponse, Response
 from app.config import settings
 
 
+def media_type(key: str) -> str:
+    return "image/webp" if key.endswith(".cut.webp") else "image/jpeg"
+
+
 class LocalStorage:
     root = Path("data/images")
 
@@ -22,6 +26,9 @@ class LocalStorage:
         target = self.path(key)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+
+    def read(self, key: str) -> bytes:
+        return self.path(key).read_bytes()
 
     def delete(self, key: str) -> None:
         self.path(key).unlink(missing_ok=True)
@@ -50,7 +57,10 @@ class S3Storage:
 
     def put(self, key: str, data: bytes) -> None:
         self.client.put_object(Bucket=self.bucket, Key=key, Body=data,
-                               ContentType="image/jpeg")
+                               ContentType=media_type(key))
+
+    def read(self, key: str) -> bytes:
+        return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 
     def delete(self, key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=key)
@@ -66,7 +76,7 @@ class S3Storage:
         except BotoCoreError as e:
             logging.getLogger("uvicorn.error").warning("Storage unreachable for %s: %s", key, e)
             raise HTTPException(502, "Storage unavailable")
-        return Response(body, media_type="image/jpeg",
+        return Response(body, media_type=media_type(key),
                         headers={"Cache-Control": "private, max-age=3600"})
 
 
