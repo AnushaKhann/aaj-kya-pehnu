@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.account import router as account_router
 from app.auth import current_user
 from app.auth import router as auth_router
 from app.edit import router as edit_router
@@ -29,6 +30,7 @@ app = FastAPI(title="Aaj Kya Pehnu", redoc_url=None,
               docs_url=None if PRODUCTION else "/docs",
               openapi_url=None if PRODUCTION else "/openapi.json")
 app.include_router(auth_router)
+app.include_router(account_router)
 app.include_router(edit_router)
 MAX_BYTES = 10 * 1024 * 1024
 DAILY_LIMIT = 40  # AI-backed actions per user per day; protects the free quota

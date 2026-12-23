@@ -27,7 +27,7 @@ site = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 site.mount("/api", api)
 site.mount("/", Website(directory=DIST, html=True))
 
-CSP = ("default-src 'self'; script-src 'self'; img-src 'self' data:; "
+CSP = ("default-src 'self'; script-src 'self'; img-src 'self' data: blob:; "
        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
        "font-src https://fonts.gstatic.com; connect-src 'self'; "
        "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")

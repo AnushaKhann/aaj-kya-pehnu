@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import ItemEditor from "./ItemEditor";
 import Login from "./Login";
+import Upload from "./Upload";
+import Account from "./Account";
 
 const OCCASIONS = ["college", "office", "interview", "date", "party",
   "wedding", "festival", "travel", "home", "gym"];
@@ -130,20 +132,6 @@ function Wardrobe({ user, onLogout }) {
     setComment("");
     setOutfit(await api("/recommend", json(form)));
   });
-
-  const upload = (event) => {
-    const input = event.target;
-    const file = input.files[0];
-    if (!file) return;
-    run("upload", async () => {
-      const body = new FormData();
-      body.append("image", file);
-      await api("/items", { method: "POST", body });
-      await load();
-      setMessage("Added to your wardrobe.");
-      input.value = "";
-    });
-  };
 
   const sendFeedback = (accepted) => run("feedback", async () => {
     await api(`/outfits/${outfit.outfit_id}/feedback`, json({
@@ -285,15 +273,9 @@ function Wardrobe({ user, onLogout }) {
           {!overview && shown.length === 0 && <p>No items found here.</p>}
         </>)}
 
-        {view === "upload" && (<>
-          <h2>Upload items</h2>
-          <label className="drop">
-            {busy === "upload" ? "Reading your photo…"
-              : "Choose a photo of one clothing item (JPG, PNG, WebP or iPhone HEIC)"}
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
-              onChange={upload} disabled={!!busy} />
-          </label>
-        </>)}
+        {view === "upload" && (
+          <Upload api={api} items={items} onSaved={load} onEdit={setEditing} />
+        )}
 
         {view === "guru" && (<>
           <h2>Ask your Fashion Guru</h2>
@@ -382,7 +364,7 @@ function Wardrobe({ user, onLogout }) {
             </label>
             <button>Save settings</button>
           </form>
-          <p><button onClick={onLogout}>Log out</button></p>
+          <Account api={api} userId={user.id} onLogout={onLogout} />
         </>)}
         </div>
       </main>
