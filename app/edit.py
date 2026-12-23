@@ -29,6 +29,4 @@ def delete_item(item_id: int, user_id: int = Depends(current_user)):
         s.delete(row)
         s.commit()
     store.delete(key)
-    if key.endswith(".cut.webp"):  # the original photo is kept beside it
-        store.delete(key.removesuffix(".cut.webp"))
     return {"deleted": item_id}
