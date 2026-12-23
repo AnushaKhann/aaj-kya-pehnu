@@ -3,13 +3,10 @@ import json
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
-from google import genai
-from google.genai import types
 from pydantic import BaseModel
 
-from app.config import settings
 from app.database import list_items, recent_history
-from app.vision import generate_with_retry
+from app.llm import run_json
 
 
 class Pick(BaseModel):
@@ -78,14 +75,8 @@ def recommend(occasion: str, weather: dict, wardrobe: str, mood: str,
              "rating": h.rating, "comment": h.comment}
             for h in recent_history(user) if h.accepted is not None],
     })
-    client = genai.Client(api_key=settings.gemini_api_key)
-    request = dict(contents=context, config=types.GenerateContentConfig(
-        system_instruction=PROMPT, response_mime_type="application/json",
-        response_json_schema=Pick.model_json_schema()))
-
     for _ in range(2):
-        response = generate_with_retry(client, request)
-        pick = Pick.model_validate_json(response.text)
+        pick = run_json(PROMPT, context, Pick)
         if is_valid(pick.item_ids, by_id):
             return {"item_ids": pick.item_ids, "reason": pick.reason,
                     "items": [by_id[i].attributes["name"] for i in pick.item_ids]}

@@ -58,7 +58,7 @@ def add_item(image: UploadFile = File(...), notes: str = Form("", max_length=300
         raise HTTPException(400, "Upload a JPG, PNG, WebP or HEIC photo")
     try:
         result = classify_bytes(image, notes)
-    except (errors.APIError, httpx.TransportError):
+    except (errors.APIError, httpx.TransportError, RuntimeError):
         raise HTTPException(503, "Classifier unavailable, try again shortly")
     except ValidationError:
         raise HTTPException(502, "Classifier returned an invalid answer")
