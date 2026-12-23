@@ -28,6 +28,28 @@ function saved(key) {
   try { return JSON.parse(localStorage.getItem(key)) || {}; }
   catch { return {}; }
 }
+const SWATCH = { black: "#1d1b1b", white: "#ffffff", grey: "#9a9a9a",
+  beige: "#d8c3a0", cream: "#f3e7c9", brown: "#7a5138", navy: "#1f2a55",
+  blue: "#3a67b1", light_blue: "#a9cdee", teal: "#1f8a85", green: "#3f8f4f",
+  olive: "#7d8230", yellow: "#f5d949", mustard: "#d39b1e", orange: "#ee7d32",
+  red: "#cf2e36", maroon: "#752136", pink: "#ee8fb4", purple: "#7a4aa6",
+  gold: "#c9a54a", silver: "#c4c7cc",
+  multicolor: "conic-gradient(#d6246e, #ffb21e, #1f8a85, #7a4aa6, #d6246e)" };
+const PLANS = ["college", "office", "date", "party", "wedding", "travel"];
+const MOODS = ["relaxed", "confident", "comfy", "bold", "minimal", "festive"];
+
+// cards lean towards the pointer, like picking up a photo
+const lean = (e) => {
+  if (e.pointerType !== "mouse") return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--ry", ((e.clientX - r.left) / r.width - .5) * 14 + "deg");
+  e.currentTarget.style.setProperty("--rx", (.5 - (e.clientY - r.top) / r.height) * 14 + "deg");
+};
+const settle = (e) => {
+  e.currentTarget.style.removeProperty("--rx");
+  e.currentTarget.style.removeProperty("--ry");
+};
+const tilt = { onPointerMove: lean, onPointerLeave: settle };
 const photo = (item) => "/api/images/" + item.image_path.split("/").pop();
 
 async function api(path, options) {
@@ -68,6 +90,14 @@ function Wardrobe({ user, onLogout }) {
   const [view, setView] = useState("wardrobe");
   const [filter, setFilter] = useState("All items");
   const [search, setSearch] = useState("");
+  const [colour, setColour] = useState("");
+  const [plan, setPlan] = useState(0);
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setPlan((p) => (p + 1) % PLANS.length), 2600);
+    return () => clearInterval(timer);
+  }, []);
 
   const load = () => api("/items").then(setItems);
   useEffect(() => { load().catch((e) => setMessage(e.message)); }, []);
@@ -131,9 +161,16 @@ function Wardrobe({ user, onLogout }) {
   const query = search.trim().toLowerCase();
   const match = [...CHIPS, ...CARDS].find(([name]) => name === filter)[1];
   const shown = items.filter((i) => match(i)
-    && i.attributes.name.toLowerCase().includes(query));
-  const overview = filter === "All items" && !query;
-  const open = (name) => { setFilter(name); setSearch(""); go("wardrobe"); };
+    && i.attributes.name.toLowerCase().includes(query)
+    && (!colour || i.attributes.primary_color === colour));
+  const overview = filter === "All items" && !query && !colour;
+  const open = (name) => {
+    setFilter(name); setSearch(""); setColour(""); go("wardrobe");
+  };
+  const colours = [...new Set(items.map((i) => i.attributes.primary_color))];
+  const plansFor = (occasion) => {
+    setForm({ ...form, occasion }); setOutfit(null); go("guru");
+  };
   const link = (id, label) => (
     <button aria-current={view === id ? "page" : undefined} onClick={() => go(id)}>
       {label}
@@ -198,11 +235,16 @@ function Wardrobe({ user, onLogout }) {
         {view === "wardrobe" && (<>
           {overview && (
             <section className="hero">
-              <div>
-                <h2>{settings.name ? `Hi ${settings.name}, ` : ""}aaj kya pehnu?</h2>
-                <p>{items.length} pieces in your wardrobe</p>
-              </div>
-              <button onClick={() => go("guru")}>Style me</button>
+              <p lang="hi">आज क्या पहनूँ?</p>
+              <h2>
+                {settings.name ? `${settings.name}, what` : "What"} are you wearing to{" "}
+                <button className="plan" onClick={() => plansFor(PLANS[plan])}>
+                  <span key={plan}>{PLANS[plan]}</span>
+                </button>
+              </h2>
+              <button className="primary" onClick={() => plansFor(PLANS[plan])}>
+                Style me
+              </button>
             </section>
           )}
           <nav className="chips">
@@ -211,22 +253,32 @@ function Wardrobe({ user, onLogout }) {
                 onClick={() => open(name)}>{name}</button>
             ))}
           </nav>
+          {colours.length > 1 && (
+            <div className="palette" aria-label="Filter by colour">
+              {colours.map((c) => (
+                <button key={c} aria-label={c.replace("_", " ")} title={c.replace("_", " ")}
+                  aria-pressed={colour === c} style={{ background: SWATCH[c] }}
+                  onClick={() => setColour(colour === c ? "" : c)} />
+              ))}
+            </div>
+          )}
           <div className="grid">
-            {overview ? CARDS.filter(([, test]) => items.some(test)).map(([name, test], n) => {
+            {overview ? CARDS.filter(([, test]) => items.some(test)).map(([name, test]) => {
               const group = items.filter(test);
               return (
-                <button className="card" key={name} style={{ "--i": n }}
-                  onClick={() => open(name)}>
-                  <img src={photo(group[group.length - 1])} alt="" />
+                <button className="stack" key={name} onClick={() => open(name)}>
+                  <span className="pile">
+                    {group.slice(-3).map((i) => <img key={i.id} src={photo(i)} alt="" />)}
+                  </span>
                   <strong>{name}</strong>
-                  <small>{group.length} {group.length === 1 ? "item" : "items"}</small>
+                  <small>{group.length} {group.length === 1 ? "piece" : "pieces"}</small>
                 </button>
               );
-            }) : shown.map((item, n) => (
-              <button className="card" key={item.id} style={{ "--i": n }}
+            }) : shown.map((item) => (
+              <button className="polaroid" key={item.id} {...tilt}
                 onClick={() => setEditing(item)}>
                 <img src={photo(item)} alt="" />
-                <span className="caption">{item.attributes.name}</span>
+                <span>{item.attributes.name}</span>
               </button>
             ))}
           </div>
@@ -245,39 +297,52 @@ function Wardrobe({ user, onLogout }) {
 
         {view === "guru" && (<>
           <h2>Ask your Fashion Guru</h2>
+      <fieldset className="pick">
+        <legend>Where are you going?</legend>
+        {OCCASIONS.map((o) => (
+          <button key={o} aria-pressed={form.occasion === o}
+            onClick={() => setForm({ ...form, occasion: o })}>{o}</button>
+        ))}
+      </fieldset>
+      <fieldset className="pick">
+        <legend>How do you want to feel?</legend>
+        {MOODS.map((m) => (
+          <button key={m} aria-pressed={form.mood === m}
+            onClick={() => setForm({ ...form, mood: form.mood === m ? "" : m })}>{m}</button>
+        ))}
+        <input {...field("mood")} aria-label="Mood in your own words"
+          placeholder="or say it your way" />
+      </fieldset>
       <div className="controls">
-        <label>Occasion
-          <select {...field("occasion")}>
-            {OCCASIONS.map((o) => <option key={o}>{o}</option>)}
-          </select>
-        </label>
+        <label>City<input {...field("city")} /></label>
         <label>Wardrobe
           <select {...field("wardrobe")}>
             <option>womenswear</option>
             <option>menswear</option>
           </select>
         </label>
-        <label>City<input {...field("city")} /></label>
-        <label>Mood<input {...field("mood")} placeholder="relaxed" /></label>
-        <button onClick={styleMe} disabled={!!busy}>
+        <button className="primary" onClick={styleMe} disabled={!!busy}>
           {busy === "style" ? "Styling…" : "Style me"}
         </button>
       </div>
 
       {outfit && (
         <section>
-          <div className="rail">
+          <div className="board">
             {outfit.item_ids.map((id) => {
               const item = items.find((i) => i.id === id);
               return item && (
-                <figure key={id}>
-                  <img src={photo(item)} alt={item.attributes.name} />
-                  <figcaption>{item.attributes.name}</figcaption>
+                <figure className="polaroid" key={id} {...tilt}>
+                  <img src={photo(item)} alt="" />
+                  <span>{item.attributes.name}</span>
                 </figure>
               );
             })}
           </div>
-          <p>Feels like {outfit.weather.feels_like_c}°C. {outfit.reason}</p>
+          <p className="sticky">
+            <b>Feels like {outfit.weather.feels_like_c}°C</b>
+            {outfit.reason}
+          </p>
           <div className="controls">
             <label>Rating after wearing
               <select value={rating} onChange={(e) => setRating(e.target.value)}>
