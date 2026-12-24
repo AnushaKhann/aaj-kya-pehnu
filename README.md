@@ -33,12 +33,12 @@ One Docker service on Render serves both the API (under `/api`) and the built Re
 ### How an outfit is chosen
 
 ```mermaid
-flowchart LR
-    I[Your items] --> F[Code filters by wardrobe, warmth, occasion, rain, recent wear]
-    F --> M[LLM picks item IDs and explains why]
-    M --> V{Code checks the outfit is valid}
-    V -->|yes| R[Show and save]
-    V -->|no, retry once| M
+flowchart TD
+    I["Your items"] --> F["Code filters items:<br/>wardrobe, warmth,<br/>occasion, rain,<br/>recent wear"]
+    F --> M["LLM picks items<br/>and says why"]
+    M --> V{"Valid<br/>outfit?"}
+    V -->|Yes| R["Show and save"]
+    V -->|"No, retry once"| M
 ```
 
 ## Design decisions
