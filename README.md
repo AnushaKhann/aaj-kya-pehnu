@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/8e547c91-bd85-4793-8cb5-73e2116a293b
+
 # Aaj Kya Pehnu?
 
 An AI wardrobe and stylist. Photograph your clothes, and it labels them and suggests an outfit for your plans and the weather, using only what you own.
